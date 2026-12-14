@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 
 // ---------- JSON file store (zero dependencies, used when DATABASE_URL is not set) ----------
 function json() {
-  const file = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'db.json');
+  const file = path.join(process.env.DATA_DIR || path.join(__dirname, '..', 'data'), 'db.json');
   let db = { users: {}, owners: {}, listings: [], leads: [], messages: [], passports: [], events: [], seq: 1 }, timer = null;
   try { fs.mkdirSync(path.dirname(file), { recursive: true }); db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch (e) {}
   const save = () => { clearTimeout(timer); timer = setTimeout(() => { try { fs.writeFileSync(file + '.tmp', JSON.stringify(db)); fs.renameSync(file + '.tmp', file); } catch (e) { console.error('db save failed:', e.message); } }, 300); };

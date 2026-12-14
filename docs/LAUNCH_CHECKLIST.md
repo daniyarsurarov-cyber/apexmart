@@ -7,7 +7,7 @@
 - [ ] `https://ВАШ-САЙТ/healthz` отвечает `{"ok":true,"db":"postgres"}`.
 - [ ] `ADMIN_KEY` скопирован из Render → Environment, `/admin` открывается.
 
-## 2. Ваши данные в `js/00-config.js`
+## 2. Ваши данные в `public/js/00-config.js`
 - [ ] `window.APEX_CONFIG`: впишите `instagram`, `telegram` (без @) и номер WhatsApp для заказов.
 - [ ] Если сайт на своём домене: в Render задайте `PUBLIC_URL`.
 

@@ -14,24 +14,37 @@
 
 - Ссылку в профиль и в сторис делайте с меткой: `https://ВАШ-САЙТ/?utm_source=instagram`. Тогда в `/admin` видно, сколько людей пришло из Instagram.
 - Для красивого превью ссылки в Instagram, WhatsApp и Telegram сервер сам подставляет адрес сайта. Если сайт за своим доменом, задайте переменную `PUBLIC_URL` (например `https://apexmart.kg`).
-- Откройте `js/00-config.js`, найдите `window.APEX_CONFIG={whatsapp:'996223303026',instagram:'',telegram:''}` и впишите свои имена: `instagram:'ваш_ник'` (без @), `telegram:'ваш_ник'`, а в `whatsapp` номер для заказов. Ссылки появятся внизу сайта.
+- Откройте `public/js/00-config.js`, найдите `window.APEX_CONFIG={whatsapp:'996223303026',instagram:'',telegram:''}` и впишите свои имена: `instagram:'ваш_ник'` (без @), `telegram:'ваш_ник'`, а в `whatsapp` номер для заказов. Ссылки появятся внизу сайта.
 - Внутри Instagram сайт открывается во встроенном браузере: он показывает подсказку «Открыть в браузере». Установка на экран телефона работает только из обычного браузера (Chrome, Safari).
 
-## Что внутри
+## Структура проекта
 
-| Файл | Назначение |
-|---|---|
-| `index.html` | разметка сайта (15 КБ) |
-| `css/app.css` | все стили |
-| `js/00-config.js` … `js/14-i18n-effects.js` | логика сайта по частям: настройки, каталог, корзина, чат, анализ, профиль, переводы. Порядок файлов важен |
-| `server.js`, `db.js` | сервер, API, чат, база (PostgreSQL или файл) |
-| `admin.html` | `/admin`: модерация объявлений, заявки, статистика (нужен `ADMIN_KEY`) |
-| `sw.js`, `manifest.webmanifest`, `icon-*.png`, `logo.png`, `hero.jpg` | установка как приложение, работа при плохой сети, картинки сайта |
-| `test/api.test.js` | автотесты сервера: `npm test` |
-| `scripts/check.js` | быстрая проверка синтаксиса и ссылок: `npm run check` |
-| `.github/workflows/test.yml` | GitHub Actions: при каждом push тесты на Node 18/20/22 с файлом и с PostgreSQL |
-| `products.json`, `prices.json` | примерные данные, отдаются через `/api/products`, `/api/prices` |
-| `render.yaml`, `package.json`, `.gitignore`, `robots.txt` | деплой и настройки |
+```
+apexmart/
+├── src/                 сервер
+│   ├── server.js        API, чат, SEO, админ-доступ
+│   └── db.js            база: PostgreSQL или файл data/db.json
+├── public/              всё, что видит браузер
+│   ├── index.html       разметка сайта (ky, ru, tr)
+│   ├── admin.html       /admin: модерация, заявки, статистика
+│   ├── css/app.css      стили
+│   ├── js/              логика сайта, 15 файлов по порядку (00-config.js … 14-i18n-effects.js)
+│   ├── img/             логотип, фото, иконки приложения
+│   ├── sw.js            работа при плохой сети
+│   ├── manifest.webmanifest
+│   └── robots.txt
+├── catalog/             примерный каталог и цены (/api/products, /api/prices)
+├── docs/                LAUNCH_CHECKLIST.md, QA_REPORT.md
+├── test/                автотесты: npm test
+├── scripts/check.js     быстрая проверка: npm run check
+├── .github/workflows/   GitHub Actions: тесты при каждом push
+├── package.json, package-lock.json
+├── render.yaml          деплой на Render
+├── .env.example         образец переменных окружения
+└── README.md
+```
+
+В корне лежат только файлы, которые там ищут npm, Render и GitHub.
 
 ## Переменные окружения
 
@@ -58,7 +71,7 @@
 - `?p=3`: ссылка прямо на карточку товара №3 (кнопка «Бөлүшүү» в карточке делает такую ссылку сама).
 - `/sitemap.xml` и `/robots.txt` формируются сервером, в `sitemap.xml` указаны все три языка.
 - `/admin`: воронка (визит → просмотр товара → корзина → заказ), топ товаров, источники (utm_source), частые поиски, генератор ссылок для рекламы.
-- Полный порядок запуска: см. `LAUNCH_CHECKLIST.md`. Что проверено и что нет: см. `QA_REPORT.md`.
+- Полный порядок запуска: см. `docs/LAUNCH_CHECKLIST.md`. Что проверено и что нет: см. `docs/QA_REPORT.md`.
 
 ## Версия 1.1: безопасность и скорость
 
@@ -78,3 +91,7 @@
 - **Content-Security-Policy.** Браузер загружает скрипты, картинки и запросы только с сайта и нужных сервисов (Unsplash, Open-Meteo).
 - **Объявления и паспорта почвы** нельзя приписать чужому пользователю: нужен его токен.
 - **10 автотестов** проходят и на JSON-файле, и на настоящем PostgreSQL. В GitHub Actions они запускаются автоматически.
+
+## Версия 1.3: папки
+
+Файлы разложены по папкам `src/`, `public/`, `catalog/`, `docs/`. Адреса сайта не изменились, кроме картинок: теперь они лежат по адресу `/img/...`.

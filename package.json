@@ -1,10 +1,10 @@
 {
   "name": "apexmart",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "ApexMart agro marketplace: static front-end, REST API, realtime chat, Postgres or JSON-file storage",
-  "main": "server.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node src/server.js",
     "check": "node scripts/check.js",
     "test": "node --test test/api.test.js"
   },

@@ -18,7 +18,7 @@ before(async () => {
   const env = { ...process.env, PORT: String(PORT), ADMIN_KEY: KEY, DATA_DIR: DATA };
   // set TEST_DATABASE_URL to run the same tests against PostgreSQL (CI does this)
   if (process.env.TEST_DATABASE_URL) env.DATABASE_URL = process.env.TEST_DATABASE_URL; else delete env.DATABASE_URL;
-  proc = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, stdio: 'ignore' });
+  proc = spawn(process.execPath, [path.join(__dirname, '..', 'src', 'server.js')], { env, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE + '/healthz')).ok) return; } catch (e) {} await wait(100); }
   throw new Error('server did not start');
 });
@@ -31,7 +31,7 @@ test('health and pages', async () => {
   const ru = await (await fetch(BASE + '/?lang=ru')).text();
   assert.match(ru, /<html lang="ru">/);
   assert.match(ru, /агромаркетплейс Кыргызстана/);
-  for (const f of ['/logo.png', '/hero.jpg', '/sitemap.xml', '/robots.txt', '/api/products', '/admin']) assert.strictEqual((await fetch(BASE + f)).status, 200, f);
+  for (const f of ['/img/logo.png', '/img/hero.jpg', '/img/icon-512.png', '/manifest.webmanifest', '/sw.js', '/api/prices', '/sitemap.xml', '/robots.txt', '/api/products', '/admin']) assert.strictEqual((await fetch(BASE + f)).status, 200, f);
 });
 
 test('profile: only the token owner can change it', async () => {
@@ -58,7 +58,7 @@ test('orders: total is calculated by the server', async () => {
 });
 
 test('listings: moderation, phone hidden, photos served by link', async () => {
-  const png = fs.readFileSync(path.join(__dirname, '..', 'icon-192.png')).toString('base64');
+  const png = fs.readFileSync(path.join(__dirname, '..', 'public', 'img', 'icon-192.png')).toString('base64');
   const img = 'data:image/png;base64,' + png.slice(0, 1000).replace(/=+$/, '');
   const r = await (await post('/api/listings', { name: '<img src=x onerror=alert(1)>', price: 100, phone: '+996555999888', images: [img, img] })).json();
   assert.strictEqual(r.status, 'pending');

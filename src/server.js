@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express'), http = require('http'), path = require('path'), fs = require('fs'), crypto = require('crypto');
 const mk = require('./db');
+const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), CATALOG = path.join(ROOT, 'catalog');
 const compression = require('compression');
 let db = mk.pick();
 
@@ -73,19 +74,21 @@ app.use(compression());
 app.use(express.json({ limit: '3mb' }));
 
 // ---- catalog (server-side source of truth for prices)
-const products = JSON.parse(fs.readFileSync(path.join(__dirname, 'products.json'), 'utf8'));
+const products = JSON.parse(fs.readFileSync(path.join(CATALOG, 'products.json'), 'utf8'));
 const PRICE = new Map(products.items.map(x => [String(x[0]), Number(x[4]) || 0]));
 
 // ---- pages and static files
-const send = (f, opt) => (q, r) => r.sendFile(path.join(__dirname, f), opt || {});
+const send = (f, opt) => (q, r) => r.sendFile(path.join(PUB, f), opt || {});
+const sendCatalog = (f, opt) => (q, r) => r.sendFile(path.join(CATALOG, f), opt || {});
 app.get('/healthz', (q, r) => r.json({ ok: true, db: db.kind, uptime: Math.round(process.uptime()) }));
 // css/ and js/ are cached for a year; index.html links them with ?v=<content hash>, so a new deploy busts the cache.
-const fileHash = f => crypto.createHash('sha1').update(fs.readFileSync(path.join(__dirname, f))).digest('hex').slice(0, 10);
-const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')
+const fileHash = f => crypto.createHash('sha1').update(fs.readFileSync(path.join(PUB, f))).digest('hex').slice(0, 10);
+const indexHtml = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8')
   .replace(/(src|href)="((?:js|css)\/[a-z0-9.-]+\.(?:js|css))"/g, (m, a, f) => a + '="' + f + '?v=' + fileHash(f) + '"');
 const longCache = { maxAge: '365d', immutable: true, index: false, fallthrough: false };
-app.use('/js', express.static(path.join(__dirname, 'js'), longCache));
-app.use('/css', express.static(path.join(__dirname, 'css'), longCache));
+app.use('/js', express.static(path.join(PUB, 'js'), longCache));
+app.use('/css', express.static(path.join(PUB, 'css'), longCache));
+app.use('/img', express.static(path.join(PUB, 'img'), { maxAge: '7d', index: false, fallthrough: false }));
 const META = {
   ky: { t: 'ApexMart — Кыргызстандын агромаркетплейси', d: 'Түшүм, үрөн, мал, агроном кызматтары, базар баалары жана топурак анализи — бир тиркемеде.' },
   ru: { t: 'ApexMart — агромаркетплейс Кыргызстана', d: 'Урожай, семена, скот, услуги агрономов, рыночные цены и анализ почвы в одном приложении.' },
@@ -119,10 +122,10 @@ app.get('/sitemap.xml', (q, r) => {
   r.send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + L.map(l => '<url><loc>' + u(l) + '</loc>' + alt + '<changefreq>daily</changefreq></url>').join('') + '</urlset>');
 });
 app.get('/sw.js', send('sw.js', { maxAge: 0, headers: { 'Service-Worker-Allowed': '/' } }));
-['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'hero.jpg'].forEach(f => app.get('/' + f, send(f, { maxAge: '7d' })));
+app.get('/manifest.webmanifest', send('manifest.webmanifest', { maxAge: '7d' }));
 app.get('/admin', send('admin.html', { headers: { 'Cache-Control': 'no-store' } }));
-app.get('/api/products', send('products.json', { maxAge: '1h' }));
-app.get('/api/prices', send('prices.json', { maxAge: '1h' }));
+app.get('/api/products', sendCatalog('products.json', { maxAge: '1h' }));
+app.get('/api/prices', sendCatalog('prices.json', { maxAge: '1h' }));
 
 // ---- API
 app.post('/api/users', limiter(60), wrap(async (q, r) => {

@@ -1,4 +1,4 @@
-const V = 'apexmart-v3', CORE = ['./', 'logo.png', 'hero.jpg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const V = 'apexmart-v4', CORE = ['./', 'img/logo.png', 'img/hero.jpg', 'img/icon-192.png', 'img/icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
