@@ -1,0 +1,22 @@
+<!doctype html><html lang="ky"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ApexMart · Admin</title>
+<style>body{font:16px system-ui,Arial;margin:0;padding:16px;background:#f5f7f1;color:#17251e}h1{margin:0 0 12px}input,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #cfd9cf}button{background:#168447;color:#fff;border:0;cursor:pointer;margin:4px 6px 0 0}button.no{background:#c0392b}
+.c{background:#fff;border:1px solid #e3e9e1;border-radius:14px;padding:14px;margin:12px 0}.c img{max-height:110px;border-radius:10px;margin:6px 6px 0 0}small{color:#718077}pre{white-space:pre-wrap;word-break:break-word;margin:0;font-size:14px}</style></head>
+<body><h1>ApexMart · Admin</h1><input id="k" type="password" placeholder="ADMIN_KEY"> <button id="go">Кирүү</button><p id="msg"></p>
+<h2>Статистика (7 күн)</h2><div id="st"></div><h2>Ссылки для рекламы / Ad links</h2><div id="lk"></div><h2>Модерация (pending)</h2><div id="ls"></div><h2>Заявкалар</h2><div id="ld"></div>
+<script>
+const $=id=>document.getElementById(id),H=()=>({'x-admin-key':$('k').value,'Content-Type':'application/json'});
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+async function load(){$('msg').textContent='';try{sessionStorage.setItem('ak',$('k').value)}catch(e){}
+ const a=await fetch('/api/listings?status=pending&limit=100',{headers:H()});if(a.status===403){$('msg').textContent='ADMIN_KEY туура эмес / wrong key';return}if(a.status===429){$('msg').textContent='Өтө көп аракет, 15 мүнөттөн кийин / Too many attempts, wait 15 min';return}if(!a.ok){$('msg').textContent='Error '+a.status;return}
+ const L=(await a.json()).items;
+ try{const t=await (await fetch('/api/stats?days=7',{headers:H()})).json(),c=el('div',null,'c');
+  c.append(el('b','Келгендер / Visitors: '+t.visitors+' · Users: '+t.totals.users+' · Listings: '+t.totals.listings+' · Leads: '+t.totals.leads),el('br'));
+  c.append(el('pre','Events: '+JSON.stringify(t.types)),el('pre','Visits by day: '+t.days.map(x=>x.d.slice(5)+'='+x.c).join(', ')),el('pre','Sources: '+t.sources.map(x=>x.src+'='+x.c).join(', ')),el('pre','Top searches: '+t.searches.map(x=>x.meta+'='+x.c).join(', ')));c.append(el('pre','Funnel (unique users): visit '+t.funnel.visit+' → viewed product '+t.funnel.product_view+' → cart '+t.funnel.cart_add+' → order '+t.funnel.order),el('pre','Top products: '+t.products.map(x=>'#'+x.meta+'='+x.c).join(', ')));$('st').replaceChildren(c)}catch(e){}$('ls').replaceChildren(...L.map(x=>{const c=el('div',null,'c');c.append(el('b',x.name+' — '+x.price+' сом'),el('br'),el('small',[x.category,x.qty,x.region,x.phone].filter(Boolean).join(' · ')),el('pre',x.description||''));
+  (x.images||[]).forEach(s=>{if(/^data:image\//.test(s)){const i=new Image();i.src=s;c.append(i)}});c.append(el('br'));
+  [['approved','Бекитүү',''],['rejected','Четке кагуу','no']].forEach(([st,t,cl])=>{const b=el('button',t,cl);b.onclick=async()=>{b.disabled=true;const rr=await fetch('/api/listings/'+x.id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});if(!rr.ok)$('msg').textContent='Error '+rr.status;load()};c.append(b)});return c}));
+ if(!L.length)$('ls').textContent='—';
+ const d=await fetch('/api/leads?limit=50',{headers:H()});const D=(await d.json()).items||[];
+ $('ld').replaceChildren(...D.map(x=>{const c=el('div',null,'c');c.append(el('small',new Date(x.t).toLocaleString()+' · '+x.type),el('pre',JSON.stringify(x,null,1)));return c}))}
+['instagram','telegram','tiktok','facebook','whatsapp'].forEach(s=>{const c=el('div',null,'c');c.append(el('b',s));['','&lang=ru','&lang=tr'].forEach(l=>{const i=document.createElement('input');i.readOnly=true;i.style.width='100%';i.style.margin='4px 0';i.value=location.origin+'/?utm_source='+s+l;i.onclick=()=>i.select();c.append(i)});$('lk').append(c)});
+$('go').onclick=load;try{$('k').value=sessionStorage.getItem('ak')||'';if($('k').value)load()}catch(e){}
+</script></body></html>
